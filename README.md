@@ -16,6 +16,13 @@ This project is being developed as part of an AI-assisted development track.
 
 Setup phase completed.
 
+## Project Goals
+
+- Build a practical full-stack application.
+- Follow clean software development practices.
+- Use AI-assisted development responsibly.
+- Maintain a clear and traceable Git history.
+
 ## Development
 
 This project follows a structured development workflow using Git, Conventional Commits, and AI-assisted development.
