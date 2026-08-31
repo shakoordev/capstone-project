@@ -45,14 +45,15 @@ cp .env.example .env
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `MONGODB_URI` | Yes | MongoDB connection string |
-| `PORT` | No | Server port (default: `5000`) |
-| `CLIENT_URL` | No | Frontend origin for CORS (default: `http://localhost:5173`) |
-| `OPENAI_API_KEY` | No | OpenAI API key for AI assessments |
+| `MONGODB_URI` | Yes | MongoDB connection string (Settings page) |
+| `PORT` | No | Server port (default: `5000`; hosting platforms often set this automatically) |
+| `NODE_ENV` | No | Set to `production` on hosted environments |
+| `CLIENT_URL` | No | Allowed frontend origin for CORS (default: `http://localhost:5173`) |
+| `OPENAI_API_KEY` | No | OpenAI API key for AI assessments; omit to use rule-based fallback |
 | `OPENAI_MODEL` | No | Model name (default: `gpt-4o-mini`) |
-| `NODE_ENV` | No | Set to `production` for production builds |
+| `VITE_API_URL` | No | API base URL for split frontend deploy (e.g. `https://api.example.com/api`) |
 
-**Never commit `.env` or expose API keys in the frontend.**
+**Never commit `.env` or expose API keys in the frontend.** Copy `.env.example` to `.env` locally; on hosting platforms, set variables in the dashboard.
 
 ## Running Locally
 
@@ -98,18 +99,56 @@ npm run build    # Build React app to client/dist
 npm start        # Build + start Express (serves API + static frontend)
 ```
 
-Set `NODE_ENV=production` in `.env` so Express serves the built frontend.
+After `npm run build`, the Express server automatically serves `client/dist` when the build output exists (no extra config required).
 
-### Deployment (simple)
+## Deployment
 
-1. **MongoDB Atlas** — create a cluster and connection string.
-2. **Backend host** (Render, Railway, Fly.io, etc.):
-   - Set env vars from `.env.example`
-   - Build command: `npm run install:all && npm run build`
-   - Start command: `npm run start --prefix server` (with `NODE_ENV=production`)
-3. **Alternative split deploy**:
-   - Deploy frontend to Vercel/Netlify with `VITE_API_URL=https://your-api.example.com/api`
-   - Deploy backend separately with CORS `CLIENT_URL` set to your frontend URL
+### Recommended: single-server deploy (Render, Railway, Fly.io, etc.)
+
+Deploy the full repo as one Node.js service. Express serves both the API and the built React app.
+
+| Setting | Value |
+|---------|-------|
+| **Build command** | `npm run install:all && npm run build` |
+| **Start command** | `npm run start --prefix server` |
+| **Health check** | `GET /api/health` |
+
+**Platform environment variables** (set in the hosting dashboard — do not commit these):
+
+| Variable | Example |
+|----------|---------|
+| `MONGODB_URI` | `mongodb+srv://user:pass@cluster.mongodb.net/nextstepgermany` |
+| `NODE_ENV` | `production` |
+| `CLIENT_URL` | `https://your-app.onrender.com` |
+| `OPENAI_API_KEY` | *(optional — leave unset for rule-based fallback)* |
+
+**Steps:**
+
+1. Create a [MongoDB Atlas](https://www.mongodb.com/atlas) cluster and copy the connection string into `MONGODB_URI`.
+2. Connect your GitHub repo to your hosting provider.
+3. Set the build and start commands above.
+4. Add the environment variables in the platform dashboard.
+5. Deploy and verify:
+   - `https://your-app.example.com/` loads the landing page
+   - `https://your-app.example.com/api/health` returns `{"status":"ok"}`
+   - `/readiness` returns an assessment (fallback works without `OPENAI_API_KEY`)
+
+### Alternative: split deploy (Vercel + API host)
+
+Use this only if the frontend and backend are on different domains.
+
+1. **Backend** — deploy `server/` with the same env vars as above; set `CLIENT_URL` to your Vercel URL.
+2. **Frontend** — deploy `client/` to Vercel/Netlify with build command `npm run build` and env var `VITE_API_URL=https://your-api.example.com/api`.
+
+### Local production smoke test
+
+```bash
+cp .env.example .env   # configure MONGODB_URI
+npm run install:all
+npm start              # builds client, starts server on PORT (default 5000)
+```
+
+Open http://localhost:5000 and confirm the app and `/api/health` work.
 
 ## Known Limitations
 

@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import cors from "cors";
@@ -12,7 +13,10 @@ dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const isProduction = process.env.NODE_ENV === "production";
+const clientDist = path.resolve(__dirname, "../client/dist");
+const clientIndexPath = path.join(clientDist, "index.html");
+const serveClient =
+  process.env.NODE_ENV === "production" || fs.existsSync(clientIndexPath);
 
 app.use(
   cors({
@@ -29,11 +33,10 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/settings", settingsRoutes);
 app.use("/api/readiness", readinessRoutes);
 
-if (isProduction) {
-  const clientDist = path.resolve(__dirname, "../client/dist");
+if (serveClient) {
   app.use(express.static(clientDist));
   app.get(/^\/(?!api).*/, (_req, res) => {
-    res.sendFile(path.join(clientDist, "index.html"));
+    res.sendFile(clientIndexPath);
   });
 }
 
