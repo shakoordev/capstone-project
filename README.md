@@ -1,72 +1,135 @@
-# Capstone Project
+# NextStepGermany
 
-## Overview
+AI-assisted study planning platform that helps international students understand and organize the process of applying to study in Germany.
 
-This repository contains a full-stack capstone application built with the MERN stack (MongoDB, Express.js, React, and Node.js). The project is developed as part of an AI-assisted development track, with an emphasis on clean architecture, version control, and responsible use of AI tooling.
+## Features
 
-The application is in early development. Repository setup, development conventions, and documentation are in place; frontend and backend implementation will follow.
+- **Landing page** — explains the problem and links to the readiness check
+- **Readiness assessment** — accessible form for academic and language profile
+- **AI readiness analysis** — structured score (Low / Medium / High) with strengths, gaps, and next steps
+- **Rule-based fallback** — works without an AI API key
+- **Settings / profile** — validated account settings form (from round-two)
+- **Loading and error states** — clear feedback during assessment generation
 
-## Technology Stack
+## Tech Stack
 
-- Frontend: React.js
-- Backend: Node.js / Express.js
-- Database: MongoDB
-- Version Control: Git and GitHub
-- AI Development Assistant: Claude Code
+| Layer | Technology |
+|-------|------------|
+| Frontend | React 19, Vite, React Router |
+| Backend | Node.js, Express |
+| Database | MongoDB (Mongoose) — used for settings/profile |
+| AI | OpenAI Chat Completions API (optional) |
+| Tests | Vitest, Testing Library |
 
-## Getting Started
+## Prerequisites
 
-### Prerequisites
+- Node.js 18+
+- MongoDB (local or [MongoDB Atlas](https://www.mongodb.com/atlas))
+- npm
 
-- [Node.js](https://nodejs.org/) (v18 or later)
-- npm (included with Node.js)
-- [MongoDB](https://www.mongodb.com/) (local instance or [MongoDB Atlas](https://www.mongodb.com/atlas))
-- Git
+## Installation
 
-### Setup
+```bash
+git clone https://github.com/shakoordev/capstone-project.git
+cd capstone-project
+npm run install:all
+```
 
-The repository is in the initial setup phase. Application code and install scripts will be added as development progresses. When the frontend and backend are in place, use the steps below.
+## Environment Variables
 
-1. Clone the repository and enter the project directory:
+Copy `.env.example` to `.env` in the project root:
 
-   ```bash
-   git clone <repository-url>
-   cd capstone-project
-   ```
+```bash
+cp .env.example .env
+```
 
-2. Install dependencies (once `client/` and `server/` directories are added):
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `MONGODB_URI` | Yes | MongoDB connection string |
+| `PORT` | No | Server port (default: `5000`) |
+| `CLIENT_URL` | No | Frontend origin for CORS (default: `http://localhost:5173`) |
+| `OPENAI_API_KEY` | No | OpenAI API key for AI assessments |
+| `OPENAI_MODEL` | No | Model name (default: `gpt-4o-mini`) |
+| `NODE_ENV` | No | Set to `production` for production builds |
 
-   ```bash
-   npm install
-   ```
+**Never commit `.env` or expose API keys in the frontend.**
 
-   Exact install commands will be updated when the project structure is finalized.
+## Running Locally
 
-3. Create a `.env` file in the project root. Do not commit this file; it is listed in `.gitignore`.
+Start both servers in development:
 
-   ```env
-   MONGODB_URI=your_connection_string
-   PORT=5000
-   ```
+```bash
+npm run dev
+```
 
-   Variable names will be confirmed when the backend is implemented.
+- Frontend: http://localhost:5173
+- Backend API: http://localhost:5000
 
-4. Start the development servers. Run instructions will be added once the application is scaffolded.
+Individual commands:
 
-For development conventions, commit message format, and testing expectations, see [CLAUDE.md](CLAUDE.md).
+```bash
+npm run dev:client   # Vite dev server only
+npm run dev:server   # Express API only
+```
 
-## Project Status
+## AI Integration
 
-Setup phase completed.
+1. User submits the readiness form on `/readiness`.
+2. The frontend sends a `POST` request to `/api/readiness/assess`.
+3. The backend validates input, then:
+   - If `OPENAI_API_KEY` is set, calls the OpenAI API with a structured JSON prompt.
+   - If the key is missing or the AI call fails, returns a **rule-based fallback** assessment.
+4. The response includes `readinessScore`, `strengths`, `missingRequirements`, `recommendedNextSteps`, and `source` (`ai` or `fallback`).
 
-## Project Goals
+The API key stays on the server only.
 
-- Build a practical full-stack application.
-- Follow clean software development practices.
-- Use AI-assisted development responsibly.
-- Maintain a clear and traceable Git history.
+## Testing
 
+```bash
+npm test
+```
+
+Runs Vitest for the client (settings form, readiness form, validation, and result rendering).
+
+## Production Build
+
+```bash
+npm run build    # Build React app to client/dist
+npm start        # Build + start Express (serves API + static frontend)
+```
+
+Set `NODE_ENV=production` in `.env` so Express serves the built frontend.
+
+### Deployment (simple)
+
+1. **MongoDB Atlas** — create a cluster and connection string.
+2. **Backend host** (Render, Railway, Fly.io, etc.):
+   - Set env vars from `.env.example`
+   - Build command: `npm run install:all && npm run build`
+   - Start command: `npm run start --prefix server` (with `NODE_ENV=production`)
+3. **Alternative split deploy**:
+   - Deploy frontend to Vercel/Netlify with `VITE_API_URL=https://your-api.example.com/api`
+   - Deploy backend separately with CORS `CLIENT_URL` set to your frontend URL
+
+## Known Limitations
+
+- Settings use a demo user (no full login/register flow).
+- Readiness assessments are not saved to the database.
+- AI output quality depends on the model and prompt; always verify with official sources.
+- GPA is validated on a 0–10 scale; users with 4.0-scale GPAs should convert or interpret results carefully.
+- Rule-based fallback is a simplified heuristic, not official admission advice.
+
+## Project Structure
+
+```
+capstone-project/
+├── client/          # React frontend
+├── server/          # Express API
+├── .env.example     # Environment template
+├── CLAUDE.md        # Development conventions
+└── README.md
+```
 
 ## Development
 
-This project follows a structured development workflow using Git, Conventional Commits, and AI-assisted development.
+See [CLAUDE.md](CLAUDE.md) for conventions, commit format, and testing expectations.
