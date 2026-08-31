@@ -44,3 +44,12 @@ Before making major changes:
 4. Explain important changes.
 5. Avoid unnecessary dependencies.
 6. Test changes where possible.
+
+## Testing
+
+Before considering a task complete:
+
+- Check for syntax errors.
+- Test affected functionality.
+- Verify API responses.
+- Review changes with Git diff.
