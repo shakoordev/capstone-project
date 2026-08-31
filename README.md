@@ -1,174 +1,37 @@
-# NextStepGermany
+## AI-Assisted Development
 
-AI-assisted study planning platform that helps international students understand and organize the process of applying to study in Germany.
+AI was used as a development assistant throughout the implementation of NextStepGermany. I used AI to explore the existing project structure, plan the application architecture, create React components, implement form validation, design the readiness assessment flow, add the AI integration, improve accessibility, and create automated tests.
 
-## Features
+### Prompts Used
 
-- **Landing page** — explains the problem and links to the readiness check
-- **Readiness assessment** — accessible form for academic and language profile
-- **AI readiness analysis** — structured score (Low / Medium / High) with strengths, gaps, and next steps
-- **Rule-based fallback** — works without an AI API key
-- **Settings / profile** — validated account settings form (from round-two)
-- **Loading and error states** — clear feedback during assessment generation
+Some of the main prompts used during development included:
 
-## Tech Stack
+1. "Build a settings form for my capstone project."
+2. "Build a small, production-ready NextStepGermany frontend application using the existing React, Vite, Express, and MongoDB project."
+3. "Create an accessible readiness assessment form for students planning to study in Germany."
+4. "Add an AI-powered readiness analysis that returns a readiness score, strengths, missing requirements, and recommended next steps."
+5. "Add a rule-based fallback so the application continues working when the AI API is unavailable."
+6. "Add tests for the readiness form, validation, and result rendering."
+7. "Review the application for accessibility, loading states, error handling, and production readiness."
 
-| Layer | Technology |
-|-------|------------|
-| Frontend | React 19, Vite, React Router |
-| Backend | Node.js, Express |
-| Database | MongoDB (Mongoose) — used for settings/profile |
-| AI | OpenAI Chat Completions API (optional) |
-| Tests | Vitest, Testing Library |
+### How AI Assisted
 
-## Prerequisites
+AI helped accelerate implementation by suggesting the application structure, React components, API flow, validation logic, accessibility patterns, testing approach, and AI response structure. The existing round-two settings implementation was reused rather than rebuilt from scratch.
 
-- Node.js 18+
-- MongoDB (local or [MongoDB Atlas](https://www.mongodb.com/atlas))
-- npm
+The AI integration was designed so that the API key remains on the server. When an AI API key is unavailable or an AI request fails, the application uses a rule-based fallback instead of leaving the user with a broken experience.
 
-## Installation
+### Manual Review and Improvements
 
-```bash
-git clone https://github.com/shakoordev/capstone-project.git
-cd capstone-project
-npm run install:all
-```
+After reviewing the generated implementation, I manually checked and improved the project structure, documentation, validation behavior, accessibility attributes, error and loading states, and Git configuration.
 
-## Environment Variables
+One important issue identified during review was that relying only on an AI service could make the application unusable when the API key was missing or the service failed. This was addressed by keeping the rule-based fallback, allowing the readiness assessment to continue working without the external AI service.
 
-Copy `.env.example` to `.env` in the project root:
+I also reviewed the generated code against the project's requirements and kept the application intentionally small rather than adding unnecessary features such as complex authentication, university search, or an administrative dashboard.
 
-```bash
-cp .env.example .env
-```
+### Development Approach
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `MONGODB_URI` | Yes | MongoDB connection string (Settings page) |
-| `PORT` | No | Server port (default: `5000`; hosting platforms often set this automatically) |
-| `NODE_ENV` | No | Set to `production` on hosted environments |
-| `CLIENT_URL` | No | Allowed frontend origin for CORS (default: `http://localhost:5173`) |
-| `OPENAI_API_KEY` | No | OpenAI API key for AI assessments; omit to use rule-based fallback |
-| `OPENAI_MODEL` | No | Model name (default: `gpt-4o-mini`) |
-| `VITE_API_URL` | No | API base URL for split frontend deploy (e.g. `https://api.example.com/api`) |
+The project followed an iterative AI-assisted workflow:
 
-**Never commit `.env` or expose API keys in the frontend.** Copy `.env.example` to `.env` locally; on hosting platforms, set variables in the dashboard.
+**Explore → Plan → Implement → Review → Test → Refine**
 
-## Running Locally
-
-Start both servers in development:
-
-```bash
-npm run dev
-```
-
-- Frontend: http://localhost:5173
-- Backend API: http://localhost:5000
-
-Individual commands:
-
-```bash
-npm run dev:client   # Vite dev server only
-npm run dev:server   # Express API only
-```
-
-## AI Integration
-
-1. User submits the readiness form on `/readiness`.
-2. The frontend sends a `POST` request to `/api/readiness/assess`.
-3. The backend validates input, then:
-   - If `OPENAI_API_KEY` is set, calls the OpenAI API with a structured JSON prompt.
-   - If the key is missing or the AI call fails, returns a **rule-based fallback** assessment.
-4. The response includes `readinessScore`, `strengths`, `missingRequirements`, `recommendedNextSteps`, and `source` (`ai` or `fallback`).
-
-The API key stays on the server only.
-
-## Testing
-
-```bash
-npm test
-```
-
-Runs Vitest for the client (settings form, readiness form, validation, and result rendering).
-
-## Production Build
-
-```bash
-npm run build    # Build React app to client/dist
-npm start        # Build + start Express (serves API + static frontend)
-```
-
-After `npm run build`, the Express server automatically serves `client/dist` when the build output exists (no extra config required).
-
-## Deployment
-
-### Recommended: single-server deploy (Render, Railway, Fly.io, etc.)
-
-Deploy the full repo as one Node.js service. Express serves both the API and the built React app.
-
-| Setting | Value |
-|---------|-------|
-| **Build command** | `npm run install:all && npm run build` |
-| **Start command** | `npm run start --prefix server` |
-| **Health check** | `GET /api/health` |
-
-**Platform environment variables** (set in the hosting dashboard — do not commit these):
-
-| Variable | Example |
-|----------|---------|
-| `MONGODB_URI` | `mongodb+srv://user:pass@cluster.mongodb.net/nextstepgermany` |
-| `NODE_ENV` | `production` |
-| `CLIENT_URL` | `https://your-app.onrender.com` |
-| `OPENAI_API_KEY` | *(optional — leave unset for rule-based fallback)* |
-
-**Steps:**
-
-1. Create a [MongoDB Atlas](https://www.mongodb.com/atlas) cluster and copy the connection string into `MONGODB_URI`.
-2. Connect your GitHub repo to your hosting provider.
-3. Set the build and start commands above.
-4. Add the environment variables in the platform dashboard.
-5. Deploy and verify:
-   - `https://your-app.example.com/` loads the landing page
-   - `https://your-app.example.com/api/health` returns `{"status":"ok"}`
-   - `/readiness` returns an assessment (fallback works without `OPENAI_API_KEY`)
-
-### Alternative: split deploy (Vercel + API host)
-
-Use this only if the frontend and backend are on different domains.
-
-1. **Backend** — deploy `server/` with the same env vars as above; set `CLIENT_URL` to your Vercel URL.
-2. **Frontend** — deploy `client/` to Vercel/Netlify with build command `npm run build` and env var `VITE_API_URL=https://your-api.example.com/api`.
-
-### Local production smoke test
-
-```bash
-cp .env.example .env   # configure MONGODB_URI
-npm run install:all
-npm start              # builds client, starts server on PORT (default 5000)
-```
-
-Open http://localhost:5000 and confirm the app and `/api/health` work.
-
-## Known Limitations
-
-- Settings use a demo user (no full login/register flow).
-- Readiness assessments are not saved to the database.
-- AI output quality depends on the model and prompt; always verify with official sources.
-- GPA is validated on a 0–10 scale; users with 4.0-scale GPAs should convert or interpret results carefully.
-- Rule-based fallback is a simplified heuristic, not official admission advice.
-
-## Project Structure
-
-```
-capstone-project/
-├── client/          # React frontend
-├── server/          # Express API
-├── .env.example     # Environment template
-├── CLAUDE.md        # Development conventions
-└── README.md
-```
-
-## Development
-
-See [CLAUDE.md](CLAUDE.md) for conventions, commit format, and testing expectations.
+AI generated implementation suggestions, while the final decisions, review, corrections, and project scope were controlled by the developer.
